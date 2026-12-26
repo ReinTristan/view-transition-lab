@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```sh
 pnpm dev            # vite dev server, http://localhost:5173
 pnpm build          # tsc -b (TypeScript 7) + vite build
-pnpm lint           # biome check --write, repo-wide
+pnpm lint           # biome check --write, all but components/ui
 pnpm preview        # serve the production build
 pnpm test           # vitest in browser mode (watch)
 pnpm test:run       # one pass
@@ -17,14 +17,13 @@ pnpm test:coverage  # v8 report over the core, no thresholds
 Biome is the only linter and formatter here — it lints and formats in the same pass. oxlint
 came with the Vite scaffold and was removed; if you find a reference to it, it is stale.
 
-`pnpm lint` writes, and it writes **repo-wide on purpose** — including `src/components/ui/`.
-That is a deliberate call: one command that leaves the whole tree consistent beats a scoped
-one that has to be kept in sync by hand. Those files are already Biome-clean, so the pass is
-a no-op on them today; if one ever does get reformatted, that is expected, not an accident.
+`pnpm lint` writes, and it writes repo-wide **except `src/components/ui/`**, which is excluded in
+`biome.json` through the top-level `files.includes`. That one key covers the linter, the formatter
+and the import sorting at once, so the shadcn files stay as they are.
 
 ### Tests run in a real browser, and that is not a preference
 
-Vitest 4 in **browser mode**, Playwright provider, Chromium headless. jsdom would be useless
+Vitest 5 in **browser mode**, Playwright provider, Chromium headless. jsdom would be useless
 here: `startViewTransition` does not exist in it, the `::view-transition-*` pseudo-elements are
 not DOM nodes, and half of what the suite asserts is computed style out of a real cascade with
 Tailwind compiled.
@@ -336,8 +335,8 @@ and conversation with the user are in Spanish.
 
 **Biome**: single quotes in TS, no semicolons, 2 spaces, width 80.
 
-**`src/components/ui/` is shadcn-generated.** Biome does pass over it (see Commands), but
-don't go editing it by hand: almost all theming happens from CSS instead, and only four files
+**`src/components/ui/` is shadcn-generated.** Biome skips it (see Commands), and
+don't go editing it by hand either: almost all theming happens from CSS instead, and only four files
 have been touched, each for a specific reason:
 
 - `chart.tsx` — added `data-slot` markers; the swatch color moved from an inline
